@@ -1,13 +1,15 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { IUser } from './entity/user.entity';
 import { CreateUserDto } from './dto/create-user.dto';
+import { v4 } from 'uuid';
+import { ApiBody } from '@nestjs/swagger';
 
 @Injectable()
 export class UserService {
   private users: IUser[] = [];
 
   async createUser(createUserDto: CreateUserDto) {
-    this.users.push(createUserDto);
+    this.users.push({ id: v4(), ...createUserDto });
     return this.users.at(-1);
   }
 
@@ -16,23 +18,22 @@ export class UserService {
   }
 
   async getById(id: string) {
-    const idN = Number(id) - 1;
+    const user = this.users.find((user: IUser) => user.id === id);
+    if (!user) throw new NotFoundException();
 
-    if (0 > idN || idN > this.users.length) return 'not found';
-    return this.users[idN];
+    return user;
   }
 
-  async update(id: string, data: any) {
-    const idN = Number(id) - 1;
 
-    if (0 > idN || idN > this.users.length) return 'not found';
-    return (this.users[idN] = data);
+  async update(id: string, data: any) {
+    const index = this.users.findIndex((user: IUser) => user.id === id);
+    if (index === -1) throw new NotFoundException();
+    return (this.users[index] = { ...this.users[index], ...data });
   }
 
   async delete(id: string) {
-    const idN = Number(id) - 1;
-
-    if (0 > idN || idN > this.users.length) return 'not found';
-    return this.users.splice(idN, 1)[0];
+    const index = this.users.findIndex((user: IUser) => user.id === id);
+    if (index === -1) throw new NotFoundException();
+    return this.users.splice(index, 1)[0];
   }
 }
